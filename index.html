@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -24,6 +25,14 @@
     }
 
     #timer p {
+      font-weight: bold;
+      color: black;
+      margin: 10px 0;
+    }
+
+    /* Current time: 1.2 times the other timer fonts */
+    #currentTime {
+      font-size: 1.8rem;
       font-weight: bold;
       color: black;
       margin: 10px 0;
@@ -122,28 +131,55 @@
 
   <h1>Pomodoroak Timer</h1>
 
+  <!-- Current time display setting -->
+  <label>
+    <input type="checkbox" id="showCurrentTime" checked>
+    Show current time
+  </label>
+  <br /><br />
+
   <label>
     Hours:
     <input type="number" id="hours" min="0" value="1" />
   </label>
+
   <label>
     Minutes:
     <input type="number" id="minutes" min="0" value="10" />
   </label>
+
   <br />
+
   <label>
     Remaining Color:
     <input type="color" id="remainingColor" value="#00aaff" />
   </label>
+
   <br />
+
   <button onclick="startTimer()">Start</button>
   <button onclick="pauseResumeTimer()" id="pauseBtn" disabled>Pause</button>
   <button onclick="resetTimer()">Reset</button>
 
   <div id="timer">
-    <p id="startEnd"><strong>Start time:</strong> --:-- <strong>End time:</strong> --:--</p>
-    <p><strong>Time Elapsed:</strong> <span id="elapsed">--:--:--</span></p>
-    <p><strong>Time Remaining:</strong> <span id="countdown">--:--:--</span></p>
+    <p id="startEnd">
+      <strong>Start time:</strong> --:--
+      <strong>End time:</strong> --:--
+    </p>
+
+    <!-- Current time display -->
+    <p id="currentTime">Current time: --:--:--</p>
+
+    <p>
+      <strong>Time Elapsed:</strong>
+      <span id="elapsed">--:--:--</span>
+    </p>
+
+    <p>
+      <strong>Time Remaining:</strong>
+      <span id="countdown">--:--:--</span>
+    </p>
+
     <div id="message"></div>
   </div>
 
@@ -159,6 +195,7 @@
       <span class="time-label" style="left: 70%;">3pm</span>
       <span class="time-label" style="left: 90%;">5pm</span>
     </div>
+
     <div id="dayProgressBar">
       <div id="dayProgressFill"></div>
       <div id="hourMarkers">
@@ -173,6 +210,7 @@
         <div class="tick" style="left: 90%;"></div>
       </div>
     </div>
+
     <div id="dayTimeInfo"></div>
   </div>
 
@@ -189,19 +227,67 @@
 
     const forestImage = new Image();
     forestImage.src = "forest.png";
+
     forestImage.onload = () => {
       imageLoaded = true;
       drawReveal(0);
     };
 
+    // ========================================
+    // CURRENT TIME DISPLAY
+    // ========================================
+
+    function updateCurrentTime() {
+      const checkbox = document.getElementById("showCurrentTime");
+      const display = document.getElementById("currentTime");
+
+      if (checkbox.checked) {
+        const now = new Date();
+
+        const timeString = now.toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        });
+
+        display.textContent = `Current time: ${timeString}`;
+        display.style.display = "block";
+
+      } else {
+        display.style.display = "none";
+      }
+    }
+
+    // Update immediately when checkbox is changed
+    document.getElementById("showCurrentTime")
+      .addEventListener("change", updateCurrentTime);
+
+    // Update current time every second
+    updateCurrentTime();
+    setInterval(updateCurrentTime, 1000);
+
+
+    // ========================================
+    // POMODORO TIMER
+    // ========================================
+
     function startTimer() {
       clearInterval(countdownInterval);
+
       isPaused = false;
       elapsedWhenPaused = 0;
+
       document.getElementById("message").textContent = "";
 
-      const hours = parseInt(document.getElementById("hours").value, 10) || 0;
-      const minutes = parseInt(document.getElementById("minutes").value, 10) || 0;
+      const hours = parseInt(
+        document.getElementById("hours").value, 10
+      ) || 0;
+
+      const minutes = parseInt(
+        document.getElementById("minutes").value, 10
+      ) || 0;
+
       totalSeconds = (hours * 60 + minutes) * 60;
 
       if (totalSeconds <= 0) {
@@ -212,9 +298,13 @@
       startTime = Date.now();
 
       const startDate = new Date();
-      const endDate = new Date(startDate.getTime() + totalSeconds * 1000);
+      const endDate = new Date(
+        startDate.getTime() + totalSeconds * 1000
+      );
+
       const formattedStart = formatAMPM(startDate);
       const formattedEnd = formatAMPM(endDate);
+
       document.getElementById("startEnd").innerHTML =
         `<strong>Start time:</strong> ${formattedStart} <strong>End time:</strong> ${formattedEnd}`;
 
@@ -225,29 +315,46 @@
       updateTimer();
     }
 
+
     function updateTimer() {
       if (isPaused) return;
 
       const now = Date.now();
-      const elapsed = Math.floor((now - startTime) / 1000) + elapsedWhenPaused;
+
+      const elapsed =
+        Math.floor((now - startTime) / 1000) + elapsedWhenPaused;
+
       const remaining = totalSeconds - elapsed;
 
       if (remaining <= 0) {
         clearInterval(countdownInterval);
+
         document.getElementById("countdown").textContent = "00:00:00";
-        document.getElementById("elapsed").textContent = formatTime(totalSeconds);
-        document.getElementById("message").textContent = "Good job! 😀🥰";
+
+        document.getElementById("elapsed").textContent =
+          formatTime(totalSeconds);
+
+        document.getElementById("message").textContent =
+          "Good job! 😀🥰";
+
         drawReveal(1);
+
         document.getElementById("pauseBtn").disabled = true;
+
         return;
       }
 
-      document.getElementById("countdown").textContent = formatTime(remaining);
-      document.getElementById("elapsed").textContent = formatTime(elapsed);
+      document.getElementById("countdown").textContent =
+        formatTime(remaining);
+
+      document.getElementById("elapsed").textContent =
+        formatTime(elapsed);
 
       const progress = elapsed / totalSeconds;
+
       drawReveal(progress);
     }
+
 
     function pauseResumeTimer() {
       if (!countdownInterval) return;
@@ -255,101 +362,170 @@
       if (isPaused) {
         startTime = Date.now();
         isPaused = false;
+
         document.getElementById("pauseBtn").textContent = "Pause";
+
         countdownInterval = setInterval(updateTimer, 1000);
+
       } else {
         isPaused = true;
+
         clearInterval(countdownInterval);
+
         const now = Date.now();
-        elapsedWhenPaused += Math.floor((now - startTime) / 1000);
+
+        elapsedWhenPaused +=
+          Math.floor((now - startTime) / 1000);
+
         document.getElementById("pauseBtn").textContent = "Resume";
       }
     }
 
+
     function resetTimer() {
       clearInterval(countdownInterval);
+
       document.getElementById("hours").value = 1;
       document.getElementById("minutes").value = 10;
+
       document.getElementById("countdown").textContent = "--:--:--";
       document.getElementById("elapsed").textContent = "--:--:--";
+
       document.getElementById("message").textContent = "";
-      document.getElementById("startEnd").innerHTML = `<strong>Start time:</strong> --:-- <strong>End time:</strong> --:--`;
+
+      document.getElementById("startEnd").innerHTML =
+        `<strong>Start time:</strong> --:-- <strong>End time:</strong> --:--`;
+
       drawReveal(0);
+
       isPaused = false;
       elapsedWhenPaused = 0;
+
       document.getElementById("pauseBtn").textContent = "Pause";
       document.getElementById("pauseBtn").disabled = true;
     }
+
+
+    // ========================================
+    // FOREST IMAGE REVEAL
+    // ========================================
 
     function drawReveal(progress) {
       if (!imageLoaded) return;
 
       const w = canvas.width;
       const h = canvas.height;
+
       const centerX = w / 2;
       const centerY = h / 2;
+
       const radius = Math.min(w, h) / 2;
 
       ctx.clearRect(0, 0, w, h);
 
-      ctx.fillStyle = document.getElementById("remainingColor").value;
+      ctx.fillStyle =
+        document.getElementById("remainingColor").value;
+
       ctx.fillRect(0, 0, w, h);
 
       ctx.save();
+
       ctx.beginPath();
       ctx.moveTo(centerX, centerY);
+
       const startAngle = -0.5 * Math.PI;
       const endAngle = startAngle + progress * 2 * Math.PI;
-      ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+
+      ctx.arc(
+        centerX,
+        centerY,
+        radius,
+        startAngle,
+        endAngle
+      );
+
       ctx.closePath();
       ctx.clip();
+
       ctx.drawImage(forestImage, 0, 0, w, h);
+
       ctx.restore();
     }
+
+
+    // ========================================
+    // TIME FORMATTING
+    // ========================================
 
     function formatTime(seconds) {
       const h = Math.floor(seconds / 3600);
       const m = Math.floor((seconds % 3600) / 60);
       const s = seconds % 60;
+
       return `${pad(h)}:${pad(m)}:${pad(s)}`;
     }
+
 
     function pad(num) {
       return num.toString().padStart(2, "0");
     }
 
+
     function formatAMPM(date) {
       let hours = date.getHours();
       let minutes = date.getMinutes();
+
       const ampm = hours >= 12 ? "pm" : "am";
+
       hours = hours % 12 || 12;
+
       const mins = minutes.toString().padStart(2, "0");
+
       return `${hours}.${mins}${ampm}`;
     }
 
+
+    // ========================================
+    // DAY PROGRESS BAR
+    // ========================================
+
     function updateDayProgress() {
       const now = new Date();
+
       const start = new Date(now);
       start.setHours(8, 0, 0, 0);
+
       const end = new Date(now);
       end.setHours(18, 0, 0, 0);
 
       const total = end - start;
       const elapsed = now - start;
-      const clampedElapsed = Math.max(0, Math.min(total, elapsed));
+
+      const clampedElapsed = Math.max(
+        0,
+        Math.min(total, elapsed)
+      );
+
       const percentElapsed = (clampedElapsed / total) * 100;
       const percentRemaining = 100 - percentElapsed;
 
-      document.getElementById("dayProgressFill").style.width = `${percentElapsed}%`;
+      document.getElementById("dayProgressFill").style.width =
+        `${percentElapsed}%`;
 
-      const remainingTimeStr = formatTime(Math.floor((total - clampedElapsed) / 1000));
+      const remainingTimeStr = formatTime(
+        Math.floor((total - clampedElapsed) / 1000)
+      );
+
       document.getElementById("dayTimeInfo").innerHTML =
         `Time block: 8am–6pm. Time remaining: ${remainingTimeStr} hrs<br>` +
         `Percent time remaining: ${percentRemaining.toFixed(2)}%`;
     }
 
+
+    // Update day progress every second
     setInterval(updateDayProgress, 1000);
     updateDayProgress();
+
   </script>
 
 </body>
